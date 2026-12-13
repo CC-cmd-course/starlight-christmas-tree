@@ -1,11 +1,5 @@
 // Used only by Pages. The build provides a manifest of immutable byte ranges.
 // Keep successful downloads across preview, export and camera restarts.
-// A quick gift carries a pristine build shell, not a snapshot of the live
-// editor. Only fixed, public runtime assets are resolved against its origin.
-const origin = globalThis.document?.querySelector('meta[name="tree-origin"]')?.content;
-function resource(path) {
-    return origin ? new URL(path,decodeURIComponent(origin)).href : path;
-}
 const pending = new Map();
 const saved = new Map();
 const queue = [];
@@ -32,7 +26,7 @@ async function download(hash) {
         };
         resetTimeout();
         try {
-            const response=await fetch(resource('./assets/'+hash+'.bin'),{
+            const response=await fetch('./assets/'+hash+'.bin',{
                 cache:attempt?'reload':'force-cache',signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'
             });
             if(!response.ok)throw Error('Resource HTTP '+response.status);
@@ -108,12 +102,6 @@ function cameraKeys(){
     return ['vision-module',prefix+'-loader',prefix+'-wasm','hand-model'];
 }
 export const delivery={
-    resource,
-    quick(){
-        const root=encodeURIComponent(new URL('./',location.href).href);
-        const header=layout.replace('</head>','<meta name="tree-origin" content="'+root+'"><meta name="referrer" content="no-referrer"></head>');
-        return header+'<script type="module" id="pages-app">'+document.getElementById('pages-app').textContent+'</script></body></html>';
-    },
     prepareHands(intent=false){
         if(!globalThis.DecompressionStream || !globalThis.crypto?.subtle)return;
         const net=navigator.connection;

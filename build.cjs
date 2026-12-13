@@ -159,15 +159,9 @@ const offline = fs.readFileSync(output,'utf8');
 const shell = offline.replace(embedded.join('\n'),'<!--PACKED_MEDIA-->');
 if(shell===offline)throw Error('Missing offline media block');
 splitAsset('shell',require('node:zlib').gzipSync(shell,{level:9}));
-const webHead = head.replace('<p id="gift-contents">', [
-    '<label>礼物版本<select id="gift-version">',
-    '<option value="fast">快速版 · 默认配乐与手势需联网</option>',
-    '<option value="offline">完整离线版 · 所有内容随信保存</option>',
-    '</select></label><p id="gift-contents">'
-].join(''));
 const delivery = fs.readFileSync(path.join(site,'js/pages-delivery.js'),'utf8');
 fs.writeFileSync(path.join(build,'js/delivery.js'),
-    'const layout='+JSON.stringify(webHead)+',manifest='+JSON.stringify(manifest)+',order='+JSON.stringify(order)+
+    'const manifest='+JSON.stringify(manifest)+',order='+JSON.stringify(order)+
     ',templateBytes='+Buffer.byteLength(offline)+';\n'+delivery);
 const webGestures = source
     .replaceAll("new URL('../vendor/vision/", "new URL('./vendor/vision/")
@@ -182,7 +176,7 @@ bundleAssets([
 ]);
 const webCode = fs.readFileSync(webBundle,'utf8');
 if (/<\/script/i.test(webCode)) throw new Error('Unsafe web script terminator.');
-const home = [webHead, '<script type="module" id="pages-app">', webCode, '</script></body></html>'].join('\n');
+const home = [head, '<script type="module">', webCode, '</script></body></html>'].join('\n');
 fs.writeFileSync(path.join(pages,'index.html'), home);
 // Explicit allowlist: never copy local albums, drafts, or exported gifts.
 const files = [

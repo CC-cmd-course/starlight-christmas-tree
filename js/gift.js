@@ -106,8 +106,6 @@ export function initGift() {
     document.getElementById('preview-letter').onclick = () => showLetter(readLetter(), true);
     const status = document.getElementById('gift-status');
     const submit = document.getElementById('export-gift');
-    const version=document.getElementById('gift-version');
-    const quick=()=>delivery && version?.value==='fast';
     const picker = document.getElementById('file-input');
     const preview=document.getElementById('experience-preview');
     const all=document.getElementById('preview-all');
@@ -133,11 +131,7 @@ export function initGift() {
         document.getElementById('gift-contents').textContent =
             '相册 · ' + count + ' 张　配乐 · 「' + (soundtrack?.name || defaultTitle) + '」';
         const estimate=bytes=>{contents.textContent+='　压缩前约 '+size(bytes+mediaBytes*4/3)+'。';};
-        if(version)submit.textContent='离线导出';
-        if(quick()){
-            submit.textContent='快速导出';
-            estimate(new Blob([delivery.quick()]).size);
-        }else if(delivery && globalThis.DecompressionStream && globalThis.crypto?.subtle){
+        if(delivery && globalThis.DecompressionStream && globalThis.crypto?.subtle){
             estimate(delivery.size(!!soundtrack));
             delivery.warm(!!soundtrack);
         }else if(shellSize)estimate(shellSize);
@@ -148,7 +142,6 @@ export function initGift() {
         status.textContent = picker.disabled ? '正在导入照片，完成后即可预览。' : '';
         all.disabled=submit.disabled = picker.disabled;
     }
-    version?.addEventListener('change',describeGift);
     document.getElementById('gift-btn').onclick = () => {
         describeGift();
         dialog.showModal();
@@ -200,9 +193,8 @@ export function initGift() {
             if(current!==revision||!dialog.open)return;
             if(photos.length!==records.length || notes.length!==photos.length || !Number.isFinite(letter.unlock))
                 throw new MediaError('请检查相册和开信时间，再试一次。');
-            const fast=quick();
-            let html = fast ? delivery.quick() : template;
-            if(!fast && delivery && globalThis.DecompressionStream && globalThis.crypto?.subtle){
+            let html = template;
+            if(delivery && globalThis.DecompressionStream && globalThis.crypto?.subtle){
                 try {
                     html=await delivery.template(!!track,percent=>{
                         if(current===revision && dialog.open)status.textContent=percent===100?
@@ -217,16 +209,14 @@ export function initGift() {
                 return response.text();
             });
             if(current!==revision||!dialog.open)return;
-            if(!fast){
-                if(!html.includes('id="vision-module"')) throw new Error('Incomplete offline build');
-                // Keep exactly one song in the checksummed payload.
-                const tag='<script type="application/octet-stream" id="default-score">';
-                const first=html.indexOf(tag);
-                const end=html.indexOf('</script>',first+tag.length);
-                if(first<0 || end<0)throw new MediaError('请重新构建含默认配乐的离线模板。');
-                if(!song) song={name:defaultTitle,data:html.slice(first+tag.length,end)};
-                html=html.slice(0,first)+html.slice(end+9);
-            }
+            if(!html.includes('id="vision-module"')) throw new Error('Incomplete offline build');
+            // Keep exactly one song in the checksummed payload.
+            const tag='<script type="application/octet-stream" id="default-score">';
+            const first=html.indexOf(tag);
+            const end=html.indexOf('</script>',first+tag.length);
+            if(first<0 || end<0)throw new MediaError('请重新构建含默认配乐的离线模板。');
+            if(!song) song={name:defaultTitle,data:html.slice(first+tag.length,end)};
+            html=html.slice(0,first)+html.slice(end+9);
             const payload = JSON.stringify({...letter,wish,photos,notes,song}).replaceAll('<','\\u003c');
             if(!payload.includes(JSON.stringify(letter.body).replaceAll('<','\\u003c')))throw new MediaError('信件内容不完整，请重新预览。');
             const marker = dataElement.outerHTML;
@@ -248,10 +238,10 @@ export function initGift() {
             const file=new Blob(parts,{type:'text/html;charset=utf-8'});
             const link = document.createElement('a');
             link.href = URL.createObjectURL(file);
-            link.download = fast?'圣诞礼物 · 快速版.html':'圣诞礼物.html';
+            link.download = '圣诞礼物.html';
             link.click();
             setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-            status.textContent=fast?'礼物已生成 · '+size(file.size)+'。默认配乐与手势需联网。':'已检查信件、'+photos.length+' 张照片和配乐。礼物已生成 · '+size(file.size)+(before-after>104857?'，节省约 '+size((before-after)*4/3):'')+'。请查看下载列表。';
+            status.textContent='已检查信件、'+photos.length+' 张照片和配乐。礼物已生成 · '+size(file.size)+(before-after>104857?'，节省约 '+size((before-after)*4/3):'')+'。请查看下载列表。';
         } catch (error) {
             console.error(error);
             status.textContent = error instanceof MediaError?error.message:'未能生成礼物。请尝试轻量模式，或换一首较小的配乐。';

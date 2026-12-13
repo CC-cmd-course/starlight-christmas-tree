@@ -1,4 +1,3 @@
-import { delivery } from './delivery.js';
 import { gift, decodeMedia } from './gift.js';
 export const defaultTitle = 'クリスマスソング ～リアル・インスト編～ · Crimson Craftsman';
 export let soundtrack = null;
@@ -27,7 +26,7 @@ export function initMusic() {
         const embedded = document.getElementById('default-score');
         if (source) URL.revokeObjectURL(source);
         soundtrack = null;
-        source = embedded ? URL.createObjectURL(decodeMedia(embedded.textContent)) : (delivery?.resource('./audio/default.mp3') ?? './audio/default.mp3');
+        source = embedded ? URL.createObjectURL(decodeMedia(embedded.textContent)) : './audio/default.mp3';
         player.src = source;
         title.textContent = defaultTitle;
     }
@@ -89,7 +88,7 @@ export function initMusic() {
     };
     player.onplay = () => { toggle.textContent = '暂停'; trigger.textContent = '音乐播放中'; };
     player.onpause = () => { toggle.textContent = '播放'; trigger.textContent = '背景音乐'; };
-    player.onerror = () => {status.textContent = gift && !gift.song ? '请联网后再播放默认配乐' : '音频无法播放，请重新选曲';};
+    player.onerror = () => {status.textContent = '音频无法播放，请重新选曲';};
     if (gift) {
         if(gift.song?.compressed){
             loading=(async()=>{

@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 for(const file of ['index.html','ChristmasTree.html']){
     const html=fs.readFileSync(file,'utf8');
     const invite=html.split('<aside id="after-film"')[1]?.split('</aside>')[0];
+    assert(!html.includes('id="gift-version"') && !html.includes('快速导出'));
     assert(invite?.includes('id="after-camera"') && invite.includes('id="after-close"') && invite.match(/<button /g).length===2,'unexpected closing actions');
     assert(!html.includes('data-mobile="true"'),'fixed mobile layout');
     assert(html.includes('<script id="gift-data" type="application/json">null</script>'),file+' contains a gift or lacks the template');
@@ -38,6 +39,7 @@ const path = require('node:path');
 const pages = path.join('.build','pages');
 if (fs.existsSync(pages)) {
     const home = fs.readFileSync(path.join(pages,'index.html'),'utf8');
+    assert(!/gift-version|tree-origin|快速导出|快速版/.test(home),'unexpected online gift mode');
     assert(Buffer.byteLength(home)<1_000_000,'Pages entry exceeds 1 MB');
     assert(home.includes('<script id="gift-data" type="application/json">null</script>'));
     assert(!home.includes('id="default-score">data:') && !/<script type="application\/octet-stream" id="[^"]+">[A-Za-z0-9+/]{128}/.test(home));
