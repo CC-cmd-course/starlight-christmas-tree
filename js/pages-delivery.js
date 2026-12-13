@@ -4,8 +4,9 @@ const pending = new Map();
 const saved = new Map();
 const queue = [];
 let running = 0;
+const limit = navigator.connection?.effectiveType==='3g' ? 4 : 6;
 function pump() {
-    while (running < 8 && queue.length) {
+    while (running < limit && queue.length) {
         const {hash,resolve,reject}=queue.shift();
         running++;
         download(hash).then(resolve,reject).finally(()=>{
@@ -18,13 +19,28 @@ function pump() {
 async function download(hash) {
     for(let attempt=0;attempt<3;attempt++){
         const controller=new AbortController();
-        const timer=setTimeout(()=>controller.abort(),30000);
+        let timer;
+        const resetTimeout=()=>{
+            clearTimeout(timer);
+            timer=setTimeout(()=>controller.abort(),45000);
+        };
+        resetTimeout();
         try {
             const response=await fetch('./assets/'+hash+'.bin',{
                 cache:attempt?'reload':'force-cache',signal:controller.signal
             });
             if(!response.ok)throw Error('Resource HTTP '+response.status);
-            const bytes=new Uint8Array(await response.arrayBuffer());
+            // On a congested connection a healthy stream can take more than
+            // 30 s. Restart only when it stops delivering data.
+            const reader=response.body.getReader();
+            const chunks=[];
+            for(;;){
+                const {done,value}=await reader.read();
+                if(done)break;
+                resetTimeout();
+                chunks.push(value);
+            }
+            const bytes=new Uint8Array(await new Blob(chunks).arrayBuffer());
             const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
             const hex=Array.from(digest,n=>n.toString(16).padStart(2,'0')).join('');
             if(hex!==hash)throw Error('Resource checksum mismatch');
@@ -47,7 +63,7 @@ async function load(keys,progress=()=>{}) {
     const total=keys.reduce((n,k)=>n+manifest[k].size,0);
     let done=0;
     progress(0);
-    const pairs=await Promise.all(keys.map(async key=>{
+    const groups=keys.map(async key=>{
         const parts=await Promise.all(manifest[key].hashes.map(async hash=>{
             const bytes=await piece(hash);
             done+=bytes.length;
@@ -55,8 +71,13 @@ async function load(keys,progress=()=>{}) {
             return bytes;
         }));
         return [key,new Blob(parts)];
-    }));
-    return Object.fromEntries(pairs);
+    });
+    try {
+        return Object.fromEntries(await Promise.all(groups));
+    } finally {
+        // Late completions must not overwrite a failure or another export.
+        progress=()=>{};
+    }
 }
 async function inflate(blob){
     const stream=blob.stream().pipeThrough(new DecompressionStream('gzip'));
