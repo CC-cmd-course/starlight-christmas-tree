@@ -1,0 +1,9 @@
+node_modules/
+.build/
+.DS_Store
+Thumbs.db
+*.log
+*.bak
+圣诞礼物*.html
+images/*
+!images/manifest.json

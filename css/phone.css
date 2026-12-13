@@ -1,0 +1,125 @@
+/* Touch layout. Also activated by the dedicated mobile entry. */
+.phone {
+  --safe-b:max(14px,env(safe-area-inset-bottom));
+  --safe-t:max(12px,env(safe-area-inset-top));
+  -webkit-tap-highlight-color:transparent;
+  -webkit-text-size-adjust:100%;
+}
+.phone button,.phone .upload-btn,.phone summary{touch-action:manipulation}
+.phone button,.phone .upload-btn{min-height:44px}
+.phone .masthead,.phone.gift-view .masthead{inset:calc(var(--safe-t) + 1.4dvh) 12px auto;text-align:center}
+.phone .masthead h1{text-align:center;font-size:clamp(29px,8.6vw,43px)}
+.phone .masthead .eyebrow{display:block;font-size:12px;letter-spacing:.26em;margin-bottom:8px}
+.phone.gift-view .masthead .eyebrow{margin:0}
+.phone.gift-view #settings-btn.guest-menu{min-height:36px;font-size:14px;padding:4px 10px}
+.phone:not(.gift-view) .controls-wrapper{inset:auto 0 var(--safe-b);align-items:center;pointer-events:none}
+.phone:not(.gift-view) .btn-group{width:min(92vw,410px);display:flex;pointer-events:auto;justify-content:space-evenly;padding:6px;gap:2px;flex-wrap:nowrap;box-sizing:border-box;border-radius:26px}
+.phone:not(.gift-view) .btn-group>*{flex:1 1 0;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:6px 0;gap:4px;min-height:56px;height:auto;min-width:0;font:12px/1.3 system-ui;letter-spacing:0;border-radius:19px;white-space:nowrap}
+.phone:not(.gift-view) .btn-group>*:before{width:22px;height:22px}
+.phone .btn-group [data-tip]:after{content:attr(data-tip);position:static;opacity:1;translate:none;line-height:1.3;font-size:12px;color:inherit;box-shadow:none;border:none;background:none;padding:0;transition:none}
+.phone .btn-group #memories:after{content:'回忆'}
+.phone .btn-group #back-tree:after{content:'返回'}
+.phone .btn-group:has(#back-tree:not([hidden])) .upload-btn{display:none}
+.phone .btn-group:has(#back-tree:not([hidden])) #gift-btn{display:none}
+.phone:not(.gift-view) .dock{border:none;box-shadow:none;background:none;padding:0;bottom:calc(var(--safe-b) + 71px);pointer-events:none}
+.phone:not(.gift-view) #status-info{position:absolute;bottom:100%;margin:0 0 8px}
+.phone.gift-view .dock{bottom:var(--safe-b);padding:6px;gap:8px}
+.phone.gift-view .dock .symbol{width:50px;height:46px;min-width:46px;font-size:0}
+.phone.gift-view .dock .symbol::before{width:23px;height:23px}
+.phone.gift-view #dedication{position:fixed;inset:auto 6vw calc(var(--safe-b) + 67px);width:88vw;max-width:none;margin:0;font:16px/1.6 KaiTi,serif;background:transparent;text-shadow:0 1px 7px #001018,0 0 15px #020b16;max-height:13dvh;overflow-y:auto}
+.phone #webcam-wrapper{inset:auto auto calc(var(--safe-b) + 112px) 12px;width:95px;height:auto;aspect-ratio:4/3}
+.phone #caption,.phone.story #caption{bottom:calc(var(--safe-b) + 86px);max-height:16dvh;overflow-y:auto;font:16px/1.55 KaiTi,serif;max-width:90vw;pointer-events:auto}
+.phone #story-bar,.phone #stop-ending{bottom:var(--safe-b)}
+.phone #story-bar button{min-width:44px}
+.phone #skip-intro{bottom:var(--safe-b);right:max(18px,env(safe-area-inset-right))}
+.phone #letter{width:min(94vw,540px)}
+.phone #letter .stationery{gap:14px}
+.phone #letter .paper{max-height:calc(100dvh - var(--safe-b) - var(--safe-t) - 84px);min-height:min(58dvh,380px);padding:30px 25px 20px}
+.phone #letter .letter-copy{font-size:17px;line-height:1.85;padding-inline:4px}
+.phone #letter .letter-actions{gap:4px}
+.phone #unwrap{padding:12px 18px}
+.phone #letter .paper header{margin-bottom:14px}
+.phone #letter .mail-note{font-size:15px;letter-spacing:.12em}
+.phone #wax{min-height:0}
+.phone #wax:before{content:'';position:absolute;inset:-12px;border-radius:50%}
+.phone dialog:is(#album,#settings-panel,#gift-dialog,#music,#sensitivity){
+  position:fixed;inset:auto 0 var(--keyboard,0px);margin:0 auto;
+  width:min(100vw,540px);max-width:none;height:auto;
+  max-height:min(91dvh,calc(var(--visible-h,100dvh) - 10px));
+  padding:0 18px var(--safe-b);border-radius:26px 26px 0 0;
+  border-bottom:0;scrollbar-gutter:auto;scrollbar-width:none;
+  overflow:auto;box-sizing:border-box;scroll-padding:80px 0 88px;
+}
+.phone dialog:is(#album,#settings-panel,#gift-dialog,#music,#sensitivity)[open]{animation-name:sheetIn}
+.phone dialog:is(#album,#settings-panel,#gift-dialog,#music,#sensitivity) header{
+  position:sticky;top:0;z-index:3;padding:17px 18px 9px;background:linear-gradient(115deg,var(--tone),#112633);
+  touch-action:none;user-select:none;margin:0 -18px 10px;
+}
+.phone dialog:is(#album,#settings-panel,#gift-dialog,#music,#sensitivity) header:before{content:'';position:absolute;top:8px;width:36px;height:4px;left:50%;translate:-50% 0;border-radius:3px;background:#fcdfab50}
+.phone dialog header button{min-width:44px;padding:0}
+.phone #album h2,.phone #settings-panel h2,.phone #gift-dialog h2,.phone #music h2,.phone #sensitivity h2{font-size:20px}
+.phone #gift-form label{margin-top:12px}
+.phone #gift-form textarea{height:146px}
+.phone #gift-form .gift-actions{position:sticky;bottom:calc(-1 * var(--safe-b));padding:12px 0 var(--safe-b);display:flex;gap:10px;background:#0b1d28;border-top:1px solid var(--line);z-index:2}
+.phone .gift-actions button{flex:1;font-size:14px;white-space:nowrap}
+.phone #gift-dialog .choices select{font-size:16px;padding-inline:3px}
+.phone #gift-dialog #gift-contents,.phone #gift-status{font-size:13px}
+.phone #thumbnails{grid-template-columns:1fr 1fr;gap:9px}
+.phone #thumbnails>div{padding:7px}
+.phone #thumbnails input{font-size:16px;width:100%;min-width:0;padding:5px;height:41px;appearance:none}
+.phone #thumbnails button{font-size:13px;min-height:40px;padding:3px}
+.phone #thumbnails section button{flex:1}
+.phone #thumbnails img{width:100%;height:auto}
+.phone .frame-picker{margin:6px 0}
+.phone #album-play{margin:5px 0}
+.phone .music-row{flex-wrap:wrap}
+.phone #music .upload-btn{flex:none}
+.phone #onboarding{max-height:88dvh}
+.phone #onboarding .onboarding-card{padding:18px;overflow:auto}
+.phone #settings-panel .view-modes{justify-content:space-between;gap:4px}
+.phone #settings-panel .view-modes button{flex:1;font-size:13px}
+.phone #settings-panel section>button{height:46px}
+@media(orientation:landscape) and (max-height:560px){
+  .phone:not(.gift-view) .controls-wrapper{inset:50% max(14px,env(safe-area-inset-right)) auto auto;translate:0 -50%}
+  .phone:not(.gift-view) .btn-group{flex-direction:column;width:82px;max-height:95dvh;padding:4px}
+  .phone:not(.gift-view) .btn-group>*{width:72px;min-height:48px;padding:4px 0;gap:2px}
+  .phone .masthead,.phone.gift-view .masthead{inset:var(--safe-t) auto auto max(14px,env(safe-area-inset-left));text-align:left}
+  .phone .masthead h1{text-align:left;font-size:clamp(18px,3.4vw,26px)}
+  .phone.gift-view #dedication{position:static;width:23vw;font-size:14px;max-height:32dvh}
+  .phone.gift-view .dock{left:auto;right:max(12px,env(safe-area-inset-right));bottom:var(--safe-b);gap:0}
+  .phone #letter .paper{padding:20px 24px;min-height:0;max-height:calc(100dvh - 84px)}
+  .phone #letter .letter-copy{font-size:16px}
+  .phone #caption,.phone.story #caption{bottom:calc(var(--safe-b) + 53px);padding:4px 10px;font-size:13px}
+  .phone #status-info{right:85px;top:0;bottom:auto;width:max-content}
+}
+
+.phone #letter .paper header span:last-child{white-space:nowrap;font-size:clamp(11px,3.2vw,16px);letter-spacing:0}
+.phone #letter .paper header{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px}
+.phone #letter .letter-copy{scrollbar-width:thin;scrollbar-gutter:auto}
+.phone .btn-group #settings-btn:after{font:12px/1.3 system-ui}
+.phone #settings-panel section h3{margin-block:12px 5px}
+.phone .btn-group #gift-btn{padding:6px 0}
+.phone:not(.gift-view) .btn-group>.upload-btn{padding:6px 0}
+.phone #thumbnails input[type=date]{max-width:100%}
+.phone #thumbnails div{grid-template-columns:minmax(0,1fr)}
+.phone .music-row #volume{max-width:36vw}
+.phone #album-message:empty{margin:0}
+.phone #settings-panel .view-modes button{gap:4px}
+@media(max-width:360px){
+    .phone .btn-group #gift-btn,.phone:not(.gift-view) .btn-group>.upload-btn{font-size:11px}
+    .phone #letter .paper{padding-inline:22px}
+    .phone .letter-actions #return-editor{padding-inline:10px}
+    .phone #settings-panel .view-modes button{font-size:12px}
+    .phone #settings-panel .view-modes button:before{width:14px}
+    .phone #album .frame-picker{font-size:13px}
+    .phone #gift-dialog .choices select{font-size:14px}
+}
+
+.phone #gift-form .gift-actions{gap:5px}
+.phone #gift-form .gift-actions button{font-size:13px;padding-inline:2px}
+.phone #experience-preview header{font-size:12px}
+.phone #exit-preview{font-size:13px;padding:6px 10px}
+
+@media(min-height:561px){
+  body.phone.story #caption{bottom:clamp(calc(var(--safe-b) + 86px),calc(var(--note-top,12dvh) - 1.55em),35dvh)}
+}

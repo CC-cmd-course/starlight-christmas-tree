@@ -1,0 +1,34 @@
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const THREE = require('../vendor/three/three.module.js');
+const code = fs.readFileSync('js/selection.js','utf8').replace(/^import .*$/gm,'').replaceAll('export ','');
+const camera = new THREE.PerspectiveCamera(45,1,0.1,100);
+camera.position.z=10;
+camera.updateMatrixWorld();
+const particleSystem = [-2,2].map(x=>{
+    const mesh=new THREE.Group();
+    new THREE.Group().add(mesh); mesh.add(new THREE.Object3D());
+    mesh.position.x=x;
+    mesh.updateMatrixWorld();
+    return {type:'PHOTO',mesh};
+});
+const STATE={hand:{},mode:'TREE'};
+const listeners={};
+const renderer={domElement:{addEventListener:(key,cb)=>listeners[key]=cb}};
+const env={THREE,STATE,particleSystem,camera,renderer,innerWidth:800,innerHeight:800,document:{getElementById:()=>({style:{}})}};
+const api=Function(...Object.keys(env),code+';return {aimPhoto,clearAim,initPhotoPicking}')(...Object.values(env));
+assert.equal(api.aimPhoto(.25,.5,false),particleSystem[0].mesh);
+STATE.hand.aiming=true;
+assert.equal(api.aimPhoto(.75,.5,true),particleSystem[0].mesh);
+api.clearAim();
+assert.equal(api.aimPhoto(.75,.5,false),particleSystem[1].mesh);
+api.initPhotoPicking();
+const event={button:0,isPrimary:true,pointerId:1,clientX:600,clientY:400};
+listeners.pointerdown(event);
+listeners.pointerup({...event,clientX:200});
+assert.equal(STATE.mode,'TREE');
+listeners.pointerdown(event);
+listeners.pointerup(event);
+assert.equal(STATE.focusTarget,particleSystem[1].mesh);
+console.log('PASS projected selection, pinch lock, drag exclusion, direct selection');
+
