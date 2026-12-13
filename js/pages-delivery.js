@@ -1,0 +1,103 @@
+// Used only by Pages. The build provides a manifest of immutable byte ranges.
+// Keep successful downloads across preview, export and camera restarts.
+const pending = new Map();
+const saved = new Map();
+const queue = [];
+let running = 0;
+function pump() {
+    while (running < 8 && queue.length) {
+        const {hash,resolve,reject}=queue.shift();
+        running++;
+        download(hash).then(resolve,reject).finally(()=>{
+            running--;
+            pending.delete(hash);
+            pump();
+        });
+    }
+}
+async function download(hash) {
+    for(let attempt=0;attempt<3;attempt++){
+        const controller=new AbortController();
+        const timer=setTimeout(()=>controller.abort(),30000);
+        try {
+            const response=await fetch('./assets/'+hash+'.bin',{
+                cache:attempt?'reload':'force-cache',signal:controller.signal
+            });
+            if(!response.ok)throw Error('Resource HTTP '+response.status);
+            const bytes=new Uint8Array(await response.arrayBuffer());
+            const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+            const hex=Array.from(digest,n=>n.toString(16).padStart(2,'0')).join('');
+            if(hex!==hash)throw Error('Resource checksum mismatch');
+            saved.set(hash,bytes);
+            return bytes;
+        }catch(error){
+            if(attempt===2)throw error;
+        }finally{clearTimeout(timer);}
+    }
+}
+function piece(hash) {
+    if(saved.has(hash))return Promise.resolve(saved.get(hash));
+    if(!pending.has(hash)){
+        pending.set(hash,new Promise((resolve,reject)=>queue.push({hash,resolve,reject})));
+        pump();
+    }
+    return pending.get(hash);
+}
+async function load(keys,progress=()=>{}) {
+    const total=keys.reduce((n,k)=>n+manifest[k].size,0);
+    let done=0;
+    progress(0);
+    const pairs=await Promise.all(keys.map(async key=>{
+        const parts=await Promise.all(manifest[key].hashes.map(async hash=>{
+            const bytes=await piece(hash);
+            done+=bytes.length;
+            progress(Math.floor(done*100/total));
+            return bytes;
+        }));
+        return [key,new Blob(parts)];
+    }));
+    return Object.fromEntries(pairs);
+}
+async function inflate(blob){
+    const stream=blob.stream().pipeThrough(new DecompressionStream('gzip'));
+    return new Response(stream);
+}
+function base64(blob){
+    return new Promise((resolve,reject)=>{
+        const reader=new FileReader();
+        reader.onload=()=>resolve(reader.result.split(',')[1]);
+        reader.onerror=()=>reject(reader.error);
+        reader.readAsDataURL(blob);
+    });
+}
+const common=['vision-module','simd-loader','simd-wasm','hand-model'];
+function giftKeys(custom){
+    return [...common,'scalar-loader','scalar-wasm','shell',...(custom?[]:['default-score'])];
+}
+export const delivery={
+    size(custom){return templateBytes-(custom?Math.ceil(manifest['default-score'].size/3)*4:0);},
+    warm(custom){
+        if(!navigator.connection?.saveData)load(giftKeys(custom)).catch(()=>{});
+    },
+    async hands(progress){
+        // Probe SIMD support without first downloading the whole vision runtime.
+        const simd=WebAssembly.validate(Uint8Array.from([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]));
+        const prefix=simd?'simd':'scalar';
+        const keys=['vision-module',prefix+'-loader',prefix+'-wasm','hand-model'];
+        const blobs=await load(keys,progress);
+        const [script,loader,binary,modelAssetBuffer]=await Promise.all(keys.map(async key=>
+            new Uint8Array(await (await inflate(blobs[key])).arrayBuffer())));
+        return {script,assets:{loader,binary,baseOptions:{modelAssetBuffer}}};
+    },
+    async template(custom,progress){
+        const files=await load(giftKeys(custom),progress);
+        const shell=await (await inflate(files.shell)).text();
+        const tags=[];
+        for(const key of order){
+            const content=files[key]?await base64(files[key]):'';
+            const prefix=key==='default-score'?'data:audio/mpeg;base64,':'';
+            tags.push('<script type="application/octet-stream" id="'+key+'">'+prefix+content+'</script>');
+        }
+        return shell.replace('<!--PACKED_MEDIA-->',()=>tags.join('\n'));
+    }
+};

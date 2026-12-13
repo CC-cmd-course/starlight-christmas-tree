@@ -1,3 +1,4 @@
+import { delivery } from './delivery.js';
 import { particleSystem } from './particle.js';
 import { CONFIG, STATE } from './config.js';
 import { aimPhoto, clearAim } from './selection.js';
@@ -74,7 +75,9 @@ export async function initGestures(onEnded) {
 
         document.getElementById('webcam-wrapper').hidden = false;
         setStatus('正在加载本地手势模型');
-        const detector = await createAsyncDetector();
+        const detector = await createAsyncDetector(percent=>{
+            if(current===generation)setStatus(percent===100?'正在启动手势识别':'正在准备手势识别 · '+percent+'%');
+        });
         if (current !== generation) {
             detector.close();
             return null;
@@ -113,7 +116,7 @@ async function createDetector() {
 }
 
 // One frame in flight. The render loop never waits for the hand detector.
-async function createAsyncDetector() {
+async function createAsyncDetector(progress) {
     const urls = [];
     let worker;
     function makeURL(data, type) {
@@ -127,8 +130,12 @@ async function createAsyncDetector() {
     }
     try {
         const embedded = document.getElementById('vision-module');
-        const assets = {};
-        if (embedded) {
+        let assets = {}, library = '';
+        if (delivery && globalThis.DecompressionStream && globalThis.crypto?.subtle) {
+            const ready = await delivery.hands(progress);
+            assets = ready.assets;
+            library = ready.script;
+        } else if (embedded) {
             const { FilesetResolver } = await import('@mediapipe/tasks-vision');
             const variant = await FilesetResolver.isSimdSupported() ? 'simd' : 'scalar';
             assets.loader = await getEmbeddedBytes(variant + '-loader');
@@ -139,7 +146,7 @@ async function createAsyncDetector() {
             assets.wasm = new URL('./vendor/vision/wasm', location.href).href;
             assets.baseOptions = {modelAssetPath: new URL('./vendor/vision/hand_landmarker.task', location.href).href};
         }
-        const script = new Blob([embedded ? await getEmbeddedBytes('vision-module') : '', '\n;(', handWorker.toString(), ')()']);
+        const script = new Blob([embedded ? await getEmbeddedBytes('vision-module') : library, '\n;(', handWorker.toString(), ')()']);
         worker = new Worker(makeURL(script, 'text/javascript'));
         let rejectPending;
         function request(data, transfer = []) {

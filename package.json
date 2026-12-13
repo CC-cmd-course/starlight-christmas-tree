@@ -8,7 +8,7 @@
   "scripts": {
     "start": "node serve.cjs --no-open",
     "build": "node build.cjs",
-    "test": "node tests/check-reentry.cjs && node tests/selection-test.cjs && node tests/release.cjs && node tests/packing.mjs"
+    "test": "node tests/check-reentry.cjs && node tests/selection-test.cjs && node tests/release.cjs && node tests/packing.mjs && node tests/delivery.mjs"
   },
   "devDependencies": {"esbuild": "0.25.12"}
 }

@@ -133,6 +133,36 @@ console.log(output, fs.statSync(output).size);
 // are independent requests. Reuse the same entry, CSS and empty photo list.
 const pages = path.join(build, 'pages');
 fs.mkdirSync(pages, {recursive:true});
+// Publish the same gzip bytes that the standalone build embeds. One download
+// can then serve both hand tracking and the fully offline recipient.
+const manifest = {};
+const partsDir = path.join(pages,'assets');
+fs.mkdirSync(partsDir,{recursive:true});
+function splitAsset(name, bytes) {
+    const hashes = [];
+    const chunkSize = 768 * 1024;
+    for(let i=0;i<bytes.length;i+=chunkSize){
+        const chunk = bytes.subarray(i,i+chunkSize);
+        const hash = require('node:crypto').createHash('sha256').update(chunk).digest('hex');
+        fs.writeFileSync(path.join(partsDir,hash+'.bin'),chunk);
+        hashes.push(hash);
+    }
+    manifest[name]={hashes,size:bytes.length};
+}
+const order = assets.map(([id])=>id).concat('default-score');
+for(const [i,[id]] of assets.entries()){
+    const data = embedded[i].split('>')[1].split('<')[0];
+    splitAsset(id,Buffer.from(data,'base64'));
+}
+splitAsset('default-score',Buffer.from(score,'base64'));
+const offline = fs.readFileSync(output,'utf8');
+const shell = offline.replace(embedded.join('\n'),'<!--PACKED_MEDIA-->');
+if(shell===offline)throw Error('Missing offline media block');
+splitAsset('shell',require('node:zlib').gzipSync(shell,{level:9}));
+const delivery = fs.readFileSync(path.join(site,'js/pages-delivery.js'),'utf8');
+fs.writeFileSync(path.join(build,'js/delivery.js'),
+    'const manifest='+JSON.stringify(manifest)+',order='+JSON.stringify(order)+
+    ',templateBytes='+Buffer.byteLength(offline)+';\n'+delivery);
 const webGestures = source
     .replaceAll("new URL('../vendor/vision/", "new URL('./vendor/vision/")
     .replaceAll('import.meta.url', 'location.href')

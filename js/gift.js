@@ -1,3 +1,4 @@
+import { delivery } from './delivery.js';
 import {checksum,readGift} from './integrity.js';
 import {MediaError,preparePhoto,prepareMusic} from './packing.js';
 import { showLetter } from './opening.js';
@@ -125,7 +126,10 @@ export function initGift() {
         document.getElementById('gift-contents').textContent =
             '相册 · ' + count + ' 张　配乐 · 「' + (soundtrack?.name || defaultTitle) + '」';
         const estimate=bytes=>{contents.textContent+='　压缩前约 '+size(bytes+mediaBytes*4/3)+'。';};
-        if(shellSize)estimate(shellSize);
+        if(delivery && globalThis.DecompressionStream && globalThis.crypto?.subtle){
+            estimate(delivery.size(!!soundtrack));
+            delivery.warm(!!soundtrack);
+        }else if(shellSize)estimate(shellSize);
         else fetch('./ChristmasTree.html',{method:'HEAD'}).then(r=>{
             const bytes=Number(r.headers.get('Content-Length'));
             if(r.ok && bytes && dialog.open && !contents.textContent.includes('压缩前约'))estimate(bytes);
@@ -174,7 +178,18 @@ export function initGift() {
             if(current!==revision||!dialog.open)return;
             if(photos.length!==records.length || notes.length!==photos.length || !Number.isFinite(letter.unlock))
                 throw new MediaError('请检查相册和开信时间，再试一次。');
-            let html = template || await fetch('./ChristmasTree.html').then(response => {
+            let html = template;
+            if(delivery && globalThis.DecompressionStream && globalThis.crypto?.subtle){
+                try {
+                    html=await delivery.template(!!track,percent=>{
+                        if(current===revision && dialog.open)status.textContent=percent===100?
+                            '正在封装礼物…':'正在准备离线礼物 · '+percent+'%';
+                    });
+                }catch{
+                    throw new MediaError('离线资源暂时无法下载。请检查网络后重试，已完成的部分会保留。');
+                }
+            }
+            if(!html)html = await fetch('./ChristmasTree.html').then(response => {
                 if(!response.ok)throw new Error('Missing offline build');
                 return response.text();
             });
