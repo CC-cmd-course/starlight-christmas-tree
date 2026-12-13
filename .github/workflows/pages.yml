@@ -19,13 +19,9 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
-      - run: |
-          mkdir public
-          cp ChristmasTree.html public/index.html
-          cp NOTICE.md LICENSE public/
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: public
+          path: .build/pages
   publish:
     needs: prepare
     runs-on: ubuntu-latest

@@ -128,3 +128,35 @@ fs.writeFileSync(output, [
     '<script type="module">', code, '</script>', '<span hidden id="tree-complete"></span>', '</body>', '</html>',
 ].join('\n'));
 console.log(output, fs.statSync(output).size);
+
+// Pages needs the scene immediately, but the offline gift, player and camera
+// are independent requests. Reuse the same entry, CSS and empty photo list.
+const pages = path.join(build, 'pages');
+fs.mkdirSync(pages, {recursive:true});
+const webGestures = source
+    .replaceAll("new URL('../vendor/vision/", "new URL('./vendor/vision/")
+    .replaceAll('import.meta.url', 'location.href')
+    .replaceAll("import('@mediapipe/tasks-vision')", "import(new URL('./vendor/vision/vision_bundle.mjs',location.href).href)");
+fs.writeFileSync(gestures, webGestures);
+const webBundle = path.join(build,'web.js');
+bundleAssets([
+    path.join(build,'entry.js'), '--bundle', '--format=esm', '--target=es2022', '--minify',
+    '--legal-comments=inline', '--supported:inline-script=true',
+    '--tsconfig=' + config, '--outfile=' + webBundle,
+]);
+const webCode = fs.readFileSync(webBundle,'utf8');
+if (/<\/script/i.test(webCode)) throw new Error('Unsafe web script terminator.');
+const home = [head, '<script type="module">', webCode, '</script></body></html>'].join('\n');
+fs.writeFileSync(path.join(pages,'index.html'), home);
+// Explicit allowlist: never copy local albums, drafts, or exported gifts.
+const files = [
+    'ChristmasTree.html','audio/default.mp3','NOTICE.md','LICENSE',
+    'vendor/three/LICENSE','vendor/vision/LICENSE',
+    ...assets.map(([,file]) => 'vendor/vision/' + file),
+];
+for (const file of files) {
+    const dest = path.join(pages, file);
+    fs.mkdirSync(path.dirname(dest), {recursive:true});
+    fs.copyFileSync(path.join(site,file), dest);
+}
+console.log('Pages entry:', Buffer.byteLength(home), 'bytes');

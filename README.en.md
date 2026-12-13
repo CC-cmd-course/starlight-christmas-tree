@@ -23,7 +23,7 @@ Tap the wax seal, read the letter and light the tree. The film starts automatica
 
 Use Node.js 22.12 or newer. Run `npm ci`, `npm run build`, `npm test` and `npm start`. Add `?demo=1` to the URL for a repeating demo in a clean browser profile.
 
-To publish the blank editor, enable GitHub Actions as the Pages source and run **Publish the blank editor** manually. The workflow builds and checks the template before deploying it with the notices. Review your repository before pushing. Keep personal media and exported gifts out of the repository. Anyone who can download a gift can extract its contents.
+To publish the blank editor, enable GitHub Actions as the Pages source and run **Publish the blank editor** manually. The workflow publishes the tested .build/pages directory. Only the scene and interface load up front. Music loads on playback and hand tracking loads after camera permission. Preview and export fetch the complete offline template. Review your repository before pushing. Keep personal media and exported gifts out of the repository. Anyone who can download a gift can extract its contents.
 
 Photos, songs, preferences and the letter draft are stored in the current browser. Export before removing site data or moving devices. The app processes camera frames locally. For component licenses see [NOTICE.md](NOTICE.md) and [LICENSE](LICENSE).
 

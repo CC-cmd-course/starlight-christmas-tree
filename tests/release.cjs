@@ -33,3 +33,18 @@ for(const [id,path] of Object.entries({
     else assert(bytes.includes('TreeVision'),'missing worker bundle');
 }
 console.log('PASS offline asset integrity and size');
+
+const path = require('node:path');
+const pages = path.join('.build','pages');
+if (fs.existsSync(pages)) {
+    const home = fs.readFileSync(path.join(pages,'index.html'),'utf8');
+    assert(Buffer.byteLength(home)<1_000_000,'Pages entry exceeds 1 MB');
+    assert(home.includes('<script id="gift-data" type="application/json">null</script>'));
+    assert(!home.includes('id="default-score">data:') && !/<script type="application\/octet-stream" id="[^"]+">[A-Za-z0-9+/]{128}/.test(home));
+    assert(!home.includes('@mediapipe/tasks-vision') && !home.includes('../vendor/vision/'));
+    for(const file of ['ChristmasTree.html','audio/default.mp3','vendor/vision/vision_bundle.mjs',
+        'vendor/vision/hand_landmarker.task',...fs.readdirSync('vendor/vision/wasm').map(f=>'vendor/vision/wasm/'+f)]){
+        assert(fs.readFileSync(path.join(pages,file)).equals(fs.readFileSync(file)),file+' changed in Pages build');
+    }
+    console.log('PASS lightweight Pages entry and on-demand resources');
+}
