@@ -1,3 +1,4 @@
+import { startMotion } from './motion.js';
 import { delivery } from './delivery.js';
 import { particleSystem } from './particle.js';
 import { CONFIG, STATE } from './config.js';
@@ -9,6 +10,7 @@ const MODEL_PATH = new URL('../vendor/vision/hand_landmarker.task', import.meta.
 const MODE_LABEL = { TREE: '握拳 · 聚成树', SCATTER: '张开 · 星云', FOCUS: '捏合 · 看照片' };
 
 let generation = 0;
+let stopMotion;
 let model;
 let stream;
 let video;
@@ -53,6 +55,7 @@ export async function initGestures(onEnded) {
 
     try {
         setStatus('请在浏览器中允许摄像头');
+        delivery?.prepareHands(true);
         const acquired = await navigator.mediaDevices.getUserMedia({
             video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } },
             audio: false,
@@ -74,14 +77,24 @@ export async function initGestures(onEnded) {
         if (current !== generation) return null;
 
         document.getElementById('webcam-wrapper').hidden = false;
+        if(delivery){
+            stopMotion=startMotion(video,
+                ()=>current===generation && !document.hidden && !STATE.story && STATE.mode!=='FOCUS' &&
+                    !STATE.userControllingCamera && !document.querySelector('dialog[open]'),
+                delta=>{STATE.rotation.y+=delta*CONFIG.gestures.rotationGain;});
+            video.dataset.motion='ready';
+        }
         setStatus('正在加载本地手势模型');
         const detector = await createAsyncDetector(percent=>{
-            if(current===generation)setStatus(percent===100?'正在启动手势识别':'正在准备手势识别 · '+percent+'%');
+            if(current===generation)setStatus('左右挥手旋转 · '+(percent===100?'正在启用捏合':'手势加载 '+percent+'%'));
         });
         if (current !== generation) {
             detector.close();
             return null;
         }
+        stopMotion?.();
+        stopMotion=null;
+        delete video.dataset.motion;
         model = detector;
         setStatus('摄像头已开启，伸手试试');
         requestAnimationFrame(() => predictWebcam(current));
@@ -204,6 +217,9 @@ function handWorker() {
 export function stopGestures() {
     clearAim();
     generation++;
+    stopMotion?.();
+    stopMotion=null;
+    if(video)delete video.dataset.motion;
     stream?.getTracks().forEach((track) => track.stop());
     stream = null;
     if (video) video.srcObject = null;

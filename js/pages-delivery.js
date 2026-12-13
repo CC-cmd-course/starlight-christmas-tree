@@ -1,5 +1,11 @@
 // Used only by Pages. The build provides a manifest of immutable byte ranges.
 // Keep successful downloads across preview, export and camera restarts.
+// A quick gift carries a pristine build shell, not a snapshot of the live
+// editor. Only fixed, public runtime assets are resolved against its origin.
+const origin = globalThis.document?.querySelector('meta[name="tree-origin"]')?.content;
+function resource(path) {
+    return origin ? new URL(path,decodeURIComponent(origin)).href : path;
+}
 const pending = new Map();
 const saved = new Map();
 const queue = [];
@@ -26,8 +32,8 @@ async function download(hash) {
         };
         resetTimeout();
         try {
-            const response=await fetch('./assets/'+hash+'.bin',{
-                cache:attempt?'reload':'force-cache',signal:controller.signal
+            const response=await fetch(resource('./assets/'+hash+'.bin'),{
+                cache:attempt?'reload':'force-cache',signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'
             });
             if(!response.ok)throw Error('Resource HTTP '+response.status);
             // On a congested connection a healthy stream can take more than
@@ -95,16 +101,31 @@ const common=['vision-module','simd-loader','simd-wasm','hand-model'];
 function giftKeys(custom){
     return [...common,'scalar-loader','scalar-wasm','shell',...(custom?[]:['default-score'])];
 }
+function cameraKeys(){
+    // SIMD validation is local and doesn't start the camera.
+    const simd=WebAssembly.validate(Uint8Array.from([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]));
+    const prefix=simd?'simd':'scalar';
+    return ['vision-module',prefix+'-loader',prefix+'-wasm','hand-model'];
+}
 export const delivery={
+    resource,
+    quick(){
+        const root=encodeURIComponent(new URL('./',location.href).href);
+        const header=layout.replace('</head>','<meta name="tree-origin" content="'+root+'"><meta name="referrer" content="no-referrer"></head>');
+        return header+'<script type="module" id="pages-app">'+document.getElementById('pages-app').textContent+'</script></body></html>';
+    },
+    prepareHands(intent=false){
+        if(!globalThis.DecompressionStream || !globalThis.crypto?.subtle)return;
+        const net=navigator.connection;
+        if(!intent && (document.hidden || net?.saveData || /2g|3g/.test(net?.effectiveType)))return;
+        load(cameraKeys()).catch(()=>{});
+    },
     size(custom){return templateBytes-(custom?Math.ceil(manifest['default-score'].size/3)*4:0);},
     warm(custom){
         if(!navigator.connection?.saveData)load(giftKeys(custom)).catch(()=>{});
     },
     async hands(progress){
-        // Probe SIMD support without first downloading the whole vision runtime.
-        const simd=WebAssembly.validate(Uint8Array.from([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]));
-        const prefix=simd?'simd':'scalar';
-        const keys=['vision-module',prefix+'-loader',prefix+'-wasm','hand-model'];
+        const keys=cameraKeys();
         const blobs=await load(keys,progress);
         const [script,loader,binary,modelAssetBuffer]=await Promise.all(keys.map(async key=>
             new Uint8Array(await (await inflate(blobs[key])).arrayBuffer())));
